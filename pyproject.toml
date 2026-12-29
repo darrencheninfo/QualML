@@ -3,7 +3,7 @@ requires = ["hatchling>=1.24"]
 build-backend = "hatchling.build"
 
 [project]
-name = "cqe-ml"            # working name; see docs/design-decisions.md
+name = "qualml"
 version = "0.1.0.dev0"
 description = "Quality engineering (SPC, capability, reliability) and machine learning, side by side, with CQE-grade evidence."
 readme = "README.md"
@@ -26,12 +26,13 @@ dependencies = [
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.7"]
-reliability = ["scipy>=1.10"]          # planned: Weibull / survival
-ml = ["scikit-learn>=1.3"]             # planned: anomaly detection bridge
-dev = ["pytest>=7.4", "pytest-cov", "ruff", "matplotlib>=3.7"]
+stats = ["scipy>=1.10"]                # Hotelling T^2 limits; later Weibull / survival
+ml = ["scikit-learn>=1.3"]             # anomaly detectors
+all = ["matplotlib>=3.7", "scipy>=1.10", "scikit-learn>=1.3"]
+dev = ["pytest>=7.4", "pytest-cov", "ruff", "matplotlib>=3.7", "scipy>=1.10", "scikit-learn>=1.3"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/cqe_ml"]
+packages = ["src/qualml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from cqe_ml.spc import check_rules
-from cqe_ml.spc.rules import resolve_rules
+from qualml.spc import check_rules
+from qualml.spc.rules import resolve_rules
 
 
 def flags(values, rule):

@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from cqe_ml import spc
+from qualml import spc
 
 # NIST/SEMATECH e-Handbook sec. 6.3.3.2: 30 wafers, 50 chips each, fraction defective.
 # The same data is Montgomery's Example 7.1 (orange juice cans), which prints

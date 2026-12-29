@@ -1,4 +1,4 @@
-"""cqe-ml: quality engineering and machine learning, side by side.
+"""qualml: quality engineering and machine learning, side by side.
 
 Subpackages
 -----------

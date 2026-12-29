@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from cqe_ml import spc
+from qualml import spc
 
 # ---------------------------------------------------------------------------
 # Textbook summary-statistic examples

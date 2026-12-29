@@ -346,14 +346,15 @@ def _assemble(
     panels: list[tuple[pd.DataFrame, str, tuple[str, ...]]],
     n_baseline: int,
     sigma_hat: float | None,
+    extras: dict[str, Any] | None = None,
 ) -> ControlChartResult:
     points = pd.concat([p for p, _, _ in panels], ignore_index=True)
     rows = []
     for p, method, _ in panels:
         vary = not (
-            np.allclose(p["lcl"], p["lcl"].iloc[0])
-            and np.allclose(p["ucl"], p["ucl"].iloc[0])
-            and np.allclose(p["cl"], p["cl"].iloc[0])
+            np.allclose(p["lcl"], p["lcl"].iloc[0], equal_nan=True)
+            and np.allclose(p["ucl"], p["ucl"].iloc[0], equal_nan=True)
+            and np.allclose(p["cl"], p["cl"].iloc[0], equal_nan=True)
         )
         rows.append(
             {
@@ -369,7 +370,12 @@ def _assemble(
     limits = pd.DataFrame(rows).set_index("chart")
     rules = {p["chart"].iloc[0]: r for p, _, r in panels}
     return ControlChartResult(
-        kind=kind, points=points, limits=limits, rules=rules, sigma_hat=sigma_hat
+        kind=kind,
+        points=points,
+        limits=limits,
+        rules=rules,
+        sigma_hat=sigma_hat,
+        extras=extras or {},
     )
 
 

@@ -1,4 +1,4 @@
-"""Quick start for cqe_ml.spc.
+"""Quick start for qualml.spc.
 
 Run from the repository root:  python examples/spc_quickstart.py
 Writes examples/output/xbar_r.png if matplotlib is installed.
@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from cqe_ml import spc
+from qualml import spc
 
 rng = np.random.default_rng(2027)
 

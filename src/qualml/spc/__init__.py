@@ -1,6 +1,6 @@
 """Statistical process control: Shewhart charts and run rules.
 
->>> from cqe_ml import spc
+>>> from qualml import spc
 >>> res = spc.xbar_r(df, value="diameter", subgroup="sample")
 >>> res.limits, res.violations, res.in_control
 """

@@ -9,25 +9,28 @@ Every module returns tidy pandas output with the same core columns where it make
 flags), so an SPC chart and an ML detector can be scored by the same harness.
 
 ```
-src/cqe_ml/
+src/qualml/
   spc/            Shewhart charts and run rules                       v0.1  done
     constants.py    d2, d3 (stored), c4 (exact), derived A2..D4
     rules.py        Nelson N1-N8, Western Electric WE1-WE4
     charts.py       xbar_r, xbar_s, imr, p, np, c, u + *_limits helpers
     result.py       ControlChartResult (points, limits, violations, plot)
-  monitoring/     EWMA, tabular CUSUM, Hotelling T² (Phase I/II),     v0.2
-                  MEWMA, charts on ARIMA/ETS residuals
+  monitoring/     EWMA, tabular CUSUM, Hotelling T² (Phase I/II)      v0.1  done
+                  next: MEWMA, charts on ARIMA/ETS residuals
   capability/     Cp, Cpk, Pp, Ppk, Cpm with confidence bounds;       v0.2
                   takes sigma_hat from spc results; Box-Cox and
                   percentile methods for non-normal data
-  evaluation/     ARL by simulation, detection delay vs known fault   v0.3
-                  onset, false-alarm rate, recall at a fixed
-                  false-alarm budget
-  ml/             Isolation Forest, PCA reconstruction error, small   v0.3
-                  autoencoder; thresholds from a Phase I false-alarm
-                  budget; per-alarm explanations (contributions, SHAP)
-  datasets/       Loaders + data cards: UCI hydraulic rig (headline), v0.3
-                  Tennessee Eastman (test harness), SECOM
+  evaluation/     ARL by simulation, ARL calibration, detection       v0.1  done
+                  delay vs known fault onset, false-alarm rate;
+                  adapters wrap any chart or model as a detector
+  ml/             Isolation Forest, PCA (SPE and T²), small           v0.1  done
+                  autoencoder; thresholds from a held-out Phase I
+                  false-alarm budget; per-variable contributions
+                  next: SHAP explanations, windowed features
+  datasets/       Synthetic shift/correlation-break generator;        v0.1  done
+                  UCI hydraulic rig loader (not yet run on the real
+                  download); next: data cards, Tennessee Eastman
+                  once its license is confirmed, SECOM
   reliability/    Weibull (MLE, median-rank regression), Kaplan-Meier, stretch, after
                   MTBF, B10 life                                      Apr 30
 tests/            mirrors src/; every module ships with textbook-value tests
@@ -37,12 +40,11 @@ examples/         runnable scripts; the case study notebook lands here
 
 ## Order of work and why
 
-1. **spc** (done): everything else leans on its constants, sigma estimates and result schema.
-2. **monitoring + capability**: EWMA/CUSUM/T² are the fair classical baselines for an ML
-   comparison; a Shewhart chart alone is too easy to beat on small shifts.
-3. **evaluation**: the scoring harness has to exist before any ML detector, so the ML side
-   is judged by ARL and detection delay from day one instead of by accuracy.
-4. **ml + datasets**: the case study itself.
+1. **spc, monitoring, evaluation, ml, datasets** (done, v0.1).
+2. **Case study** on the real hydraulic rig data: Phase I on cycles with all components
+   optimal and stable, faults scored per component; confirm the loader on the download.
+3. **capability**: Cp/Cpk/Pp/Ppk with confidence bounds, reusing `sigma_hat`.
+4. **monitoring extras**: MEWMA and residual charts for autocorrelated sensors.
 5. **reliability**: the plan's stretch goal, on Backblaze data, after the first release.
 
 ## Next steps inside spc

@@ -9,7 +9,7 @@ import math
 import numpy as np
 import pytest
 
-from cqe_ml.spc import c4, chart_constants, constants_table, d2, d3
+from qualml.spc import c4, chart_constants, constants_table, d2, d3
 
 # n: {constant: published value}
 PUBLISHED = {

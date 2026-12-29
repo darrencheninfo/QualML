@@ -1,0 +1,26 @@
+
+A. 1-sigma mean shift in x1
+| detector         |   detection_rate |   mean_delay |   median_delay |   false_alarm_rate |
+|:-----------------|-----------------:|-------------:|---------------:|-------------------:|
+| Shewhart I (x1)  |             1    |       55.4   |           48.5 |              0.003 |
+| EWMA (x1)        |             1    |        7.75  |            6   |              0.004 |
+| CUSUM (x1)       |             1    |        7.55  |            7   |              0.006 |
+| Hotelling T2     |             1    |       45.85  |           42.5 |              0.004 |
+| PCA SPE          |             0.95 |       34.368 |           30   |              0.004 |
+| PCA T2           |             0.9  |       95.556 |           80   |              0.005 |
+| Isolation Forest |             0.7  |      126.5   |          124.5 |              0.004 |
+| Autoencoder      |             0.6  |       74.833 |           79.5 |              0.004 |
+
+B. correlation break in x1
+| detector         |   detection_rate |   mean_delay |   median_delay |   false_alarm_rate |
+|:-----------------|-----------------:|-------------:|---------------:|-------------------:|
+| Shewhart I (x1)  |             1    |       76.35  |           50   |              0.003 |
+| EWMA (x1)        |             1    |       28.55  |           22.5 |              0.004 |
+| CUSUM (x1)       |             1    |       23.7   |           17.5 |              0.006 |
+| Hotelling T2     |             1    |        1.9   |            1   |              0.004 |
+| PCA SPE          |             1    |        2.4   |            1   |              0.004 |
+| PCA T2           |             0.7  |       35.214 |           12   |              0.005 |
+| Isolation Forest |             0.45 |      156.222 |          191   |              0.004 |
+| Autoencoder      |             1    |       21.2   |            8.5 |              0.004 |
+
+[exited with code 0]

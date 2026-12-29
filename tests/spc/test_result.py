@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from cqe_ml import spc
+from qualml import spc
 
 DATA = np.array([[10, 11, 12], [11, 11, 14], [9, 10, 11], [12, 13, 11], [20, 21, 22]], float)
 

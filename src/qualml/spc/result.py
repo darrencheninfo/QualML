@@ -45,6 +45,7 @@ class ControlChartResult:
     rules : rule ids applied to each panel.
     sigma_hat : estimate of the within-subgroup process sigma, when the chart
         produces one (R-bar/d2, s-bar/c4, MR-bar/d2, or the sigma you supplied).
+    extras : chart-specific outputs, e.g. ``"contributions"`` for Hotelling T².
     """
 
     kind: str
@@ -52,6 +53,7 @@ class ControlChartResult:
     limits: pd.DataFrame
     rules: dict[str, tuple[str, ...]] = field(default_factory=dict)
     sigma_hat: float | None = None
+    extras: dict[str, Any] = field(default_factory=dict)
 
     # -- convenience -----------------------------------------------------------
     @property
@@ -118,7 +120,7 @@ class ControlChartResult:
         try:
             import matplotlib.pyplot as plt
         except ImportError as exc:  # pragma: no cover - depends on environment
-            raise ImportError("plotting needs matplotlib: pip install 'cqe-ml[plot]'") from exc
+            raise ImportError("plotting needs matplotlib: pip install 'qualml[plot]'") from exc
 
         names = self.charts
         fig, axes = plt.subplots(

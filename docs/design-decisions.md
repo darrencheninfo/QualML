@@ -4,13 +4,6 @@ Defaults chosen so work could start. Items marked **open** are yours to confirm.
 
 ## Open
 
-### Package name (default: `cqe-ml`, import `cqe_ml`)
-The working name from the project plan. Risk: "CQE" is ASQ's certification name, so a
-package called `cqe-ml` can read as ASQ-affiliated or endorsed, and ASQ may object to its
-use as a product name. Alternatives that keep the meaning without the mark: `qualml`,
-`spcml`, `qe-ml`, `sigmaflow`. Renaming now is a find-and-replace; after a PyPI release it
-is not. Availability on PyPI and GitHub has not been checked.
-
 ### License (default: MIT)
 - **MIT**: simplest, most familiar to employers, maximizes reuse.
 - **Apache-2.0**: same freedoms plus an explicit patent grant; common in ML libraries.
@@ -18,14 +11,16 @@ is not. Availability on PyPI and GitHub has not been checked.
   the portfolio goal.
 
 ### Dependency footprint (default: numpy + pandas only)
-`matplotlib` (plot), `scipy` (reliability) and `scikit-learn` (ml) are optional extras,
-so `pip install cqe-ml` stays light for someone who only wants control charts. The cost is
-a slightly more complex install story (`pip install "cqe-ml[ml]"`).
+`matplotlib` (plot), `scipy` (stats: T² limits, later reliability) and `scikit-learn` (ml) are optional extras,
+so `pip install qualml` stays light for someone who only wants control charts. The cost is
+a slightly more complex install story (`pip install "qualml[ml]"`).
 
 ### Python versions (default: 3.10+)
 Matches what current pandas supports; drops 3.9.
 
 ## Settled in v0.1 (change any of these if you disagree)
+
+- **Package name: `qualml`.** Picked Dec 29, 2026 over the working name `cqe-ml`: "CQE" is ASQ's certification name, so a package called `cqe-ml` could read as ASQ-affiliated or endorsed. `qualml` was free on PyPI when checked that day; it is not reserved until the first upload.
 
 - **Unrounded constants.** d2 and d3 are stored to 6 decimals from numerical integration;
   everything else is derived. Hand calculations with table values (1.128, 2.66, 0.577)
@@ -44,3 +39,11 @@ Matches what current pandas supports; drops 3.9.
 - **Missing values** inside a subgroup are dropped (n shrinks). A missing plotted value
   breaks every run rule. Attribute inputs refuse missing values.
 - **Build backend**: hatchling with a `src/` layout.
+- **Detector interface**: anything that maps (Phase I data, stream) to one boolean per
+  stream row. Charts and models are wrapped by `qualml.evaluation.adapters`.
+- **ML thresholds** come from a held-out, later slice of Phase I (default 30%), not from the
+  rows the model was trained on, so the false-alarm budget is not optimistic. With fewer
+  than 1/rate calibration rows the detector warns, because the quantile cannot resolve it.
+- **EWMA and CUSUM sigma** defaults to MR-bar/d2 from the baseline, matching the I-MR chart.
+- **No PyTorch**: the autoencoder is a scikit-learn MLP. Swap in a deep-learning backend
+  behind the same interface if a data set needs it.
