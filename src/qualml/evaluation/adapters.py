@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-__all__ = ["chart_detector", "model_detector"]
+__all__ = ["chart_detector", "model_detector", "per_variable_shewhart"]
 
 
 def _frame(x: Any) -> pd.DataFrame:
@@ -77,4 +77,27 @@ def model_detector(factory: Callable[[], Any]) -> Callable[[Any, Any], np.ndarra
     def run(phase1: Any, stream: Any) -> np.ndarray:
         return np.asarray(factory().fit(_frame(phase1)).flags(_frame(stream)), dtype=bool)
 
+    return run
+
+
+def per_variable_shewhart(alpha: float = 0.0027) -> Callable[[Any, Any], np.ndarray]:
+    """One Shewhart chart per variable, with a Bonferroni-adjusted family-wise rate.
+
+    Each variable gets limits mean +/- z * s from Phase I, with
+    z = Phi^-1(1 - alpha / (2p)), and a row alarms if any variable is outside.
+    This is the "one chart per sensor" baseline: it controls the overall false
+    alarm rate but cannot see a change in how variables move together.
+    """
+    from statistics import NormalDist
+
+    def run(phase1: Any, stream: Any) -> np.ndarray:
+        p1, st = _frame(phase1), _frame(stream)
+        st = st[list(p1.columns)]
+        mu = p1.mean()
+        sd = p1.std(ddof=1).replace(0, np.nan)
+        z = NormalDist().inv_cdf(1 - alpha / (2 * p1.shape[1]))
+        dev = ((st - mu) / sd).abs()
+        return (dev > z).any(axis=1).to_numpy(dtype=bool)
+
+    run.__name__ = "per_variable_shewhart"
     return run

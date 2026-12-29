@@ -20,6 +20,7 @@ __all__ = [
     "summarize",
     "estimate_arl",
     "calibrate_arl",
+    "detection_table",
 ]
 
 Detector = Callable[[Any, Any], np.ndarray]
@@ -207,3 +208,28 @@ def calibrate_arl(
         "target_arl": target_arl,
         "history": pd.DataFrame(history),
     }
+
+
+def detection_table(
+    detectors: Mapping[str, Detector],
+    phase1: Any,
+    sets: Mapping[Any, Any],
+) -> pd.DataFrame:
+    """Alarm rate of every detector on every labelled set of observations.
+
+    For sets of independent cycles (not a time series), e.g. a held-out healthy
+    set (alarm rate = false-alarm rate) and one set per fault (alarm rate =
+    detection rate). Rows: set label; columns: detector.
+    """
+    out: dict[str, dict[Any, float]] = {}
+    for name, det in detectors.items():
+        col = {}
+        for label, data in sets.items():
+            flags = _flags(det(phase1, data))
+            if len(flags) != len(data):
+                raise ValueError(
+                    f"detector {name!r} returned {len(flags)} flags for {len(data)} rows"
+                )
+            col[label] = float(flags.mean()) if len(flags) else math.nan
+        out[name] = col
+    return pd.DataFrame(out)

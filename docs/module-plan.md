@@ -41,8 +41,9 @@ examples/         runnable scripts; the case study notebook lands here
 ## Order of work and why
 
 1. **spc, monitoring, evaluation, ml, datasets** (done, v0.1).
-2. **Case study** on the real hydraulic rig data: Phase I on cycles with all components
-   optimal and stable, faults scored per component; confirm the loader on the download.
+2. **Case study** on the real hydraulic rig data: pipeline built (`qualml.casestudies`,
+   `examples/hydraulic_case_study.py`) and tested on a stand-in; next is running it on
+   the real download and writing up the findings.
 3. **capability**: Cp/Cpk/Pp/Ppk with confidence bounds, reusing `sigma_hat`.
 4. **monitoring extras**: MEWMA and residual charts for autocorrelated sensors.
 5. **reliability**: the plan's stretch goal, on Backblaze data, after the first release.

@@ -22,6 +22,7 @@ always look faster.
 from .harness import (
     Run,
     calibrate_arl,
+    detection_table,
     estimate_arl,
     evaluate,
     first_alarm,
@@ -33,6 +34,7 @@ from .harness import (
 __all__ = [
     "Run",
     "calibrate_arl",
+    "detection_table",
     "estimate_arl",
     "evaluate",
     "first_alarm",

@@ -88,8 +88,9 @@ summarize(evaluate(detectors, runs))   # detection rate, delay, false-alarm rate
 Tune every detector to the same in-control ARL before comparing delays
 (`qualml.evaluation.calibrate_arl`); otherwise the one that alarms most looks fastest.
 
-Runnable examples: [examples/spc_quickstart.py](examples/spc_quickstart.py) and
-[examples/spc_vs_ml.py](examples/spc_vs_ml.py).
+Runnable examples: [examples/spc_quickstart.py](examples/spc_quickstart.py),
+[examples/spc_vs_ml.py](examples/spc_vs_ml.py) and
+[examples/hydraulic_case_study.py](examples/hydraulic_case_study.py).
 
 ### Data
 
@@ -97,6 +98,20 @@ Runnable examples: [examples/spc_quickstart.py](examples/spc_quickstart.py) and
 (Helwig et al., 2015, CC BY 4.0) into per-cycle features and condition labels.
 `make_shift_stream` / `make_runs` generate correlated, optionally autocorrelated data with
 a known fault start for harness tests.
+
+### Case study: hydraulic test rig
+
+```bash
+python examples/hydraulic_case_study.py --download   # ~73 MB the first time
+```
+
+Phase I is the first 60% of healthy, stable cycles; the false-alarm rate is measured on the
+remaining healthy cycles; detection rates are measured on single-fault cycles (one
+component degraded, the others optimal) for each level of cooler, valve, pump leakage
+and accumulator. Six detectors (per-feature Shewhart with a Bonferroni limit, Hotelling
+T², PCA SPE and T², Isolation Forest, autoencoder) share one false-alarm budget, and the
+report lists which sensor each detector blames for every fault. `--standin` runs the same
+pipeline on synthetic data as a smoke test.
 
 ## Conventions
 
