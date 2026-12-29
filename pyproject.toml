@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cqe-ml"            # working name; see docs/design-decisions.md
+version = "0.1.0.dev0"
+description = "Quality engineering (SPC, capability, reliability) and machine learning, side by side, with CQE-grade evidence."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"            # default; see docs/design-decisions.md
+license-files = ["LICENSE"]
+authors = [{ name = "Darren Chen" }]
+keywords = ["statistical process control", "control charts", "quality engineering", "reliability", "anomaly detection"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Manufacturing",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Mathematics",
+]
+dependencies = [
+  "numpy>=1.24",
+  "pandas>=2.0",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.7"]
+reliability = ["scipy>=1.10"]          # planned: Weibull / survival
+ml = ["scikit-learn>=1.3"]             # planned: anomaly detection bridge
+dev = ["pytest>=7.4", "pytest-cov", "ruff", "matplotlib>=3.7"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cqe_ml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
