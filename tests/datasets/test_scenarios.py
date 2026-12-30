@@ -74,7 +74,8 @@ def test_case_study_runs_on_the_standin_and_finds_planted_effects():
 
     f, c = make_hydraulic_standin(n_cycles=2205, seed=0)
     res = run_hydraulic_case_study(f, c)
-    r = res.rates
+    assert res.design == "all_optimal"
+    r = res.rates.loc["all"]
     assert r.loc["healthy_holdout", "Hotelling T2"] < 0.1
     # the stand-in plants a strong accumulator effect on PS1/PS4 spread
     assert r.loc["accumulator = 90", "Hotelling T2"] > 0.9
@@ -82,3 +83,44 @@ def test_case_study_runs_on_the_standin_and_finds_planted_effects():
     assert ex["top_variable"].iloc[0] in {"PS1_std", "PS4_std"}
     md = res.to_markdown()
     assert "Alarm rates" in md and "healthy_holdout" in md
+
+
+def test_component_scenarios_lets_other_components_vary():
+    from qualml.datasets import component_scenarios
+
+    f, c = _toy()
+    s = component_scenarios(f, c, "cooler", min_cycles=1)
+    # cooler optimal & stable: cycles 1,2,3,4,6,9 (cycle 9 has a valve fault, allowed)
+    assert sorted(s.phase1.index.tolist() + s.healthy_holdout.index.tolist()) == [1, 2, 3, 4, 6, 9]
+    assert set(s.faults) == {("cooler", 20), ("cooler", 3)}
+    with pytest.raises(ValueError):
+        component_scenarios(f, c, "gearbox")
+
+
+def test_auto_design_falls_back_to_per_component_when_few_healthy_cycles():
+    pytest.importorskip("sklearn")
+    from qualml.casestudies import run_hydraulic_case_study
+
+    f, c = make_hydraulic_standin(n_cycles=1500, seed=1)
+    c = c.copy()
+    # like the real rig: almost no cycle has every component optimal
+    all_ok = (
+        (c["cooler"] == 100)
+        & (c["valve"] == 100)
+        & (c["pump_leakage"] == 0)
+        & (c["accumulator"] == 130)
+    )
+    c.loc[all_ok[all_ok].index[10:], "valve"] = 90
+    res = run_hydraulic_case_study(f, c, explain=False)
+    assert res.design == "per_component"
+    assert set(res.rates.index.get_level_values("scope")) == {
+        "cooler",
+        "valve",
+        "pump_leakage",
+        "accumulator",
+    }
+    assert any("judged on its own" in n for n in res.notes)
+    cool = res.rates.loc["cooler"]
+    assert cool.loc["healthy_holdout", "Hotelling T2"] < 0.1
+    assert cool.loc["cooler = 3", "Hotelling T2"] > cool.loc["healthy_holdout", "Hotelling T2"]
+    assert "judged on its own" in res.to_markdown()

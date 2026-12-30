@@ -6,7 +6,13 @@ unzipped yourself (or downloads it to a cache when ``download=True``).
 """
 
 from .hydraulic import HYDRAULIC_SENSORS, hydraulic_cycle_features, load_hydraulic
-from .scenarios import HYDRAULIC_OPTIMAL, VIRTUAL_SENSORS, CycleScenarios, hydraulic_scenarios
+from .scenarios import (
+    HYDRAULIC_OPTIMAL,
+    VIRTUAL_SENSORS,
+    CycleScenarios,
+    component_scenarios,
+    hydraulic_scenarios,
+)
 from .synthetic import make_hydraulic_standin, make_runs, make_shift_stream
 
 __all__ = [
@@ -14,6 +20,7 @@ __all__ = [
     "HYDRAULIC_SENSORS",
     "VIRTUAL_SENSORS",
     "CycleScenarios",
+    "component_scenarios",
     "hydraulic_scenarios",
     "hydraulic_cycle_features",
     "load_hydraulic",

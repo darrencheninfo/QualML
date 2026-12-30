@@ -105,10 +105,12 @@ a known fault start for harness tests.
 python examples/hydraulic_case_study.py --download   # ~73 MB the first time
 ```
 
-Phase I is the first 60% of healthy, stable cycles; the false-alarm rate is measured on the
-remaining healthy cycles; detection rates are measured on single-fault cycles (one
-component degraded, the others optimal) for each level of cooler, valve, pump leakage
-and accumulator. Six detectors (per-feature Shewhart with a Bonferroni limit, Hotelling
+The real rig has only about ten cycles with all four components healthy at once, so by
+default each component is judged on its own: Phase I is the first 60% of stable cycles
+where that component is optimal (the others vary freely), the false-alarm rate is
+measured on the remaining such cycles, and detection rates are measured on the cycles
+where that component is degraded, for each level of cooler, valve, pump leakage and
+accumulator. Six detectors (per-feature Shewhart with a Bonferroni limit, Hotelling
 T², PCA SPE and T², Isolation Forest, autoencoder) share one false-alarm budget, and the
 report lists which sensor each detector blames for every fault. `--standin` runs the same
 pipeline on synthetic data as a smoke test.

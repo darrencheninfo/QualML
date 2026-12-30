@@ -39,22 +39,34 @@ __all__ = ["CaseStudyResult", "default_detectors", "run_hydraulic_case_study"]
 
 @dataclass(frozen=True)
 class CaseStudyResult:
-    scenarios: CycleScenarios
-    rates: pd.DataFrame  # rows: healthy_holdout + each fault set, cols: detectors
+    design: str  # "all_optimal" or "per_component"
+    counts: pd.DataFrame  # cycles per set
+    rates: pd.DataFrame  # rows: (scope, set); cols: cycles + detectors
     explanations: pd.DataFrame  # top variable per (detector, fault set)
     notes: list[str]
+    dropped: dict
 
     def to_markdown(self) -> str:
-        lines = ["# Hydraulic rig: SPC versus ML", ""]
-        lines += ["## Data used", "", _md(self.scenarios.counts, index=False), ""]
+        design = {
+            "all_optimal": "Phase I = cycles with all four components optimal.",
+            "per_component": (
+                "Each component is judged on its own: Phase I = cycles where that "
+                "component is optimal, the other components varying freely."
+            ),
+        }[self.design]
+        lines = ["# Hydraulic rig: SPC versus ML", "", design, ""]
+        lines += ["## Data used", "", _md(self.counts, index=False), ""]
         lines += [
-            f"Dropped: {self.scenarios.dropped.get('unstable', 0)} unstable cycles, "
-            f"{self.scenarios.dropped.get('multi_fault', 0)} cycles with more than one "
-            "degraded component.",
+            f"Dropped: {self.dropped.get('unstable', 0)} unstable cycles"
+            + (
+                f", {self.dropped['multi_fault']} cycles with more than one degraded component."
+                if "multi_fault" in self.dropped
+                else "."
+            ),
             "",
             "## Alarm rates",
             "",
-            "Row `healthy_holdout` is the false-alarm rate; every other row is a detection rate.",
+            "Rows `healthy_holdout` are false-alarm rates; every other row is a detection rate.",
             "",
             _md(self.rates.round(3)),
             "",
@@ -108,16 +120,20 @@ def default_detectors(alpha: float) -> dict[str, Any]:
     }
 
 
-def _explain(scen: CycleScenarios, alpha: float) -> pd.DataFrame:
+def _explain(scen: CycleScenarios, alpha: float, notes: list[str]) -> pd.DataFrame:
     from ..ml import IsolationForestDetector, PCADetector
     from ..monitoring import hotelling_t2
 
     rows = []
-    models = {
+    fitted = {}
+    for name, m in {
         "PCA SPE": PCADetector(n_components=0.9, false_alarm_rate=alpha),
         "Isolation Forest": IsolationForestDetector(false_alarm_rate=alpha),
-    }
-    fitted = {k: m.fit(scen.phase1) for k, m in models.items()}
+    }.items():
+        try:
+            fitted[name] = m.fit(scen.phase1)
+        except ValueError as exc:
+            notes.append(f"{name} explanations skipped: {exc}")
     for key, data in scen.faults.items():
         for name, m in fitted.items():
             out = m.detect(data)
@@ -133,7 +149,6 @@ def _explain(scen: CycleScenarios, alpha: float) -> pd.DataFrame:
                         "flagged": len(hit),
                     }
                 )
-        # Hotelling T2 contributions
         both = pd.concat([scen.phase1, data], ignore_index=True)
         try:
             res = hotelling_t2(both, baseline=len(scen.phase1), alpha=alpha)
@@ -156,31 +171,14 @@ def _explain(scen: CycleScenarios, alpha: float) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["fault", "detector", "top_variable", "share", "flagged"])
 
 
-def run_hydraulic_case_study(
-    features: pd.DataFrame,
-    conditions: pd.DataFrame,
-    *,
-    alpha: float = 0.01,
-    detectors: Mapping[str, Any] | None = None,
-    phase1_fraction: float = 0.6,
-    explain: bool = True,
-) -> CaseStudyResult:
-    """Run the case study on ``load_hydraulic`` output (or a stand-in of the same shape)."""
-    scen = hydraulic_scenarios(features, conditions, phase1_fraction=phase1_fraction)
-    notes = []
+def _score(scen: CycleScenarios, dets: Mapping[str, Any], scope: str, notes: list[str]):
     m, p = scen.phase1.shape
+    tag = f"{scope}: " if scope else ""
     if m < 10 * p:
         notes.append(
-            f"Phase I has {m} healthy cycles for {p} features (under 10 per feature), so "
-            "covariance-based limits (T2, PCA) are noisy; read small differences with care."
+            f"{tag}Phase I has {m} cycles for {p} features (under 10 per feature), so "
+            "covariance-based limits (T2, PCA) are noisy."
         )
-    if m * 0.3 * alpha < 1:
-        notes.append(
-            f"ML thresholds come from about {int(m * 0.3)} held-out Phase I cycles, too few "
-            f"to resolve a {alpha:g} false-alarm budget; their realized healthy alarm rate "
-            "is the number to trust."
-        )
-    dets = dict(detectors) if detectors is not None else default_detectors(alpha)
     sets = {"healthy_holdout": scen.healthy_holdout}
     sets.update({_label(k): v for k, v in scen.faults.items()})
     usable = {}
@@ -189,15 +187,81 @@ def run_hydraulic_case_study(
             det(scen.phase1, scen.healthy_holdout.iloc[:2])
             usable[name] = det
         except ValueError as exc:
-            notes.append(f"{name} skipped: {exc}")
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", UserWarning)
-        rates = detection_table(usable, scen.phase1, sets)
-        expl = _explain(scen, alpha) if explain else pd.DataFrame()
-    rates.index.name = "set"
-    sizes = pd.Series({k: len(v) for k, v in sets.items()}, name="cycles")
-    rates.insert(0, "cycles", sizes)
-    return CaseStudyResult(scen, rates, expl, notes)
+            notes.append(f"{tag}{name} skipped: {exc}")
+    rates = detection_table(usable, scen.phase1, sets)
+    rates.insert(0, "cycles", pd.Series({k: len(v) for k, v in sets.items()}))
+    rates.index = pd.MultiIndex.from_product(
+        [[scope or "all"], rates.index], names=["scope", "set"]
+    )
+    return rates
+
+
+def run_hydraulic_case_study(
+    features: pd.DataFrame,
+    conditions: pd.DataFrame,
+    *,
+    alpha: float = 0.01,
+    design: str = "auto",
+    detectors: Mapping[str, Any] | None = None,
+    phase1_fraction: float = 0.6,
+    explain: bool = True,
+) -> CaseStudyResult:
+    """Run the case study on ``load_hydraulic`` output (or a stand-in of the same shape).
+
+    ``design="all_optimal"`` uses cycles with every component optimal as Phase I.
+    ``design="per_component"`` judges each component separately (see
+    :func:`qualml.datasets.component_scenarios`). ``"auto"`` picks all_optimal only
+    when it leaves at least ``max(50, 2 * features)`` Phase I cycles; on the real
+    rig it does not, so auto picks per_component.
+    """
+    from ..datasets.scenarios import HYDRAULIC_OPTIMAL, component_scenarios
+
+    if design not in ("auto", "all_optimal", "per_component"):
+        raise ValueError("design must be 'auto', 'all_optimal' or 'per_component'")
+    notes: list[str] = []
+    dets = dict(detectors) if detectors is not None else default_detectors(alpha)
+    if design in ("auto", "all_optimal"):
+        try:
+            scen = hydraulic_scenarios(features, conditions, phase1_fraction=phase1_fraction)
+        except ValueError as exc:
+            if design == "all_optimal":
+                raise
+            scen = None
+            notes.append(f"all-optimal design not possible ({exc}); judged per component.")
+        if design == "auto" and scen is not None:
+            need = max(50, 2 * scen.phase1.shape[1])
+            if len(scen.phase1) < need:
+                notes.append(
+                    f"Only {len(scen.phase1)} Phase I cycles have all components optimal "
+                    f"(need {need}), so each component is judged on its own."
+                )
+                scen = None
+        if scen is not None:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", UserWarning)
+                rates = _score(scen, dets, "", notes)
+                expl = _explain(scen, alpha, notes) if explain else pd.DataFrame()
+            return CaseStudyResult("all_optimal", scen.counts, rates, expl, notes, scen.dropped)
+
+    all_rates, all_counts, all_expl, dropped = [], [], [], {}
+    for comp in HYDRAULIC_OPTIMAL:
+        scen = component_scenarios(features, conditions, comp, phase1_fraction=phase1_fraction)
+        dropped = scen.dropped
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            all_rates.append(_score(scen, dets, comp, notes))
+            if explain:
+                all_expl.append(_explain(scen, alpha, notes))
+        all_counts.append(scen.counts)
+    expl = pd.concat(all_expl, ignore_index=True) if all_expl else pd.DataFrame()
+    return CaseStudyResult(
+        "per_component",
+        pd.concat(all_counts, ignore_index=True),
+        pd.concat(all_rates),
+        expl,
+        notes,
+        dropped,
+    )
 
 
 def _demo() -> None:  # pragma: no cover

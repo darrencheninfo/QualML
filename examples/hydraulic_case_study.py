@@ -26,6 +26,12 @@ def main() -> None:
     src.add_argument("--standin", action="store_true", help="synthetic stand-in, smoke test only")
     ap.add_argument("--download", action="store_true", help="download the UCI zip if missing")
     ap.add_argument("--alpha", type=float, default=0.01, help="per-cycle false-alarm budget")
+    ap.add_argument(
+        "--design",
+        default="auto",
+        choices=["auto", "all_optimal", "per_component"],
+        help="how Phase I is chosen (auto picks per_component on the real rig)",
+    )
     ap.add_argument("--out", default=str(Path(__file__).parent / "output" / "hydraulic"))
     args = ap.parse_args()
 
@@ -38,14 +44,14 @@ def main() -> None:
         )
         label = "UCI hydraulic test rig (Helwig et al., 2015, CC BY 4.0)"
 
-    res = run_hydraulic_case_study(features, conditions, alpha=args.alpha)
+    res = run_hydraulic_case_study(features, conditions, alpha=args.alpha, design=args.design)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     md = f"Data: {label}\n\n" + res.to_markdown()
     (out / "hydraulic_results.md").write_text(md, encoding="utf-8")
     res.rates.to_csv(out / "alarm_rates.csv")
     res.explanations.to_csv(out / "explanations.csv", index=False)
-    res.scenarios.counts.to_csv(out / "set_counts.csv", index=False)
+    res.counts.to_csv(out / "set_counts.csv", index=False)
     print(md)
     print(f"\nwrote {out}")
 
