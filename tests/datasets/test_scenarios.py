@@ -29,7 +29,7 @@ def _toy():
 
 def test_split_rules():
     f, c = _toy()
-    s = hydraulic_scenarios(f, c, phase1_fraction=0.6, min_cycles=1)
+    s = hydraulic_scenarios(f, c, phase1_fraction=0.6, min_cycles=1, split="chronological")
     # healthy & stable: cycles 1,2,3,4,6 -> phase1 first 3, holdout 2
     assert list(s.phase1.index) == [1, 2, 3]
     assert list(s.healthy_holdout.index) == [4, 6]
@@ -124,3 +124,43 @@ def test_auto_design_falls_back_to_per_component_when_few_healthy_cycles():
     assert cool.loc["healthy_holdout", "Hotelling T2"] < 0.1
     assert cool.loc["cooler = 3", "Hotelling T2"] > cool.loc["healthy_holdout", "Hotelling T2"]
     assert "judged on its own" in res.to_markdown()
+
+
+def _nested_loop_standin():
+    """Stand-in reordered like the real rig: the cooler level changes slowest."""
+    f, c = make_hydraulic_standin(n_cycles=2205, seed=3)
+    order = c["cooler"].map({100: 0, 20: 1, 3: 2}).sort_values(kind="stable").index
+    f, c = f.loc[order], c.loc[order]
+    idx = pd.RangeIndex(1, len(c) + 1, name="cycle")
+    f.index, c.index = idx, idx
+    return f, c
+
+
+def test_stratified_split_balances_other_components():
+    from qualml.datasets import component_scenarios
+
+    f, c = _nested_loop_standin()
+    chrono = component_scenarios(f, c, "valve", split="chronological")
+    strat = component_scenarios(f, c, "valve")
+    assert chrono.imbalance > 0.5  # Phase I is nearly all cooler=100, the holdout is not
+    assert strat.imbalance < 0.05
+    assert len(strat.phase1) + len(strat.healthy_holdout) == len(chrono.phase1) + len(
+        chrono.healthy_holdout
+    )
+    assert strat.phase1.index.is_monotonic_increasing  # time order kept inside Phase I
+
+
+def test_chronological_split_reproduces_the_first_real_run_failure():
+    pytest.importorskip("sklearn")
+    from qualml.casestudies import run_hydraulic_case_study
+    from qualml.evaluation.adapters import per_variable_shewhart
+
+    f, c = _nested_loop_standin()
+    dets = {"Shewhart per feature": per_variable_shewhart(0.01)}
+    bad = run_hydraulic_case_study(f, c, design="per_component", detectors=dets,
+                                   explain=False, split="chronological")
+    good = run_hydraulic_case_study(f, c, design="per_component", detectors=dets, explain=False)
+    far_bad = bad.rates.loc[("valve", "healthy_holdout"), "Shewhart per feature"]
+    far_good = good.rates.loc[("valve", "healthy_holdout"), "Shewhart per feature"]
+    assert far_bad > 0.3 and far_good < 0.1
+    assert any("differ in the other components" in n for n in bad.notes)

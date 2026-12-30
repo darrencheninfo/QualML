@@ -44,7 +44,9 @@ def main() -> None:
         )
         label = "UCI hydraulic test rig (Helwig et al., 2015, CC BY 4.0)"
 
-    res = run_hydraulic_case_study(features, conditions, alpha=args.alpha, design=args.design)
+    res = run_hydraulic_case_study(
+        features, conditions, alpha=args.alpha, design=args.design, split=args.split, seed=args.seed
+    )
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     md = f"Data: {label}\n\n" + res.to_markdown()

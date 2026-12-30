@@ -4,7 +4,9 @@ Question: on per-cycle sensor features, which detectors flag each degraded
 component (cooler, valve, pump leakage, accumulator), at what false-alarm cost,
 and do their explanations point at a sensor an engineer would check?
 
-Design (see ``qualml.datasets.scenarios`` and the project's data card):
+Design (see ``qualml.datasets.scenarios`` and the project's data card). The
+healthy cycles are split at random, stratified on the other components' levels,
+because the rig's recording order follows its nested test loops:
 
 * Phase I = first part of the healthy, stable cycles; every detector learns
   only from it.
@@ -174,6 +176,12 @@ def _explain(scen: CycleScenarios, alpha: float, notes: list[str]) -> pd.DataFra
 def _score(scen: CycleScenarios, dets: Mapping[str, Any], scope: str, notes: list[str]):
     m, p = scen.phase1.shape
     tag = f"{scope}: " if scope else ""
+    if scen.imbalance > 0.15:
+        notes.append(
+            f"{tag}Phase I and the healthy holdout differ in the other components' levels "
+            f"(largest share gap {scen.imbalance:.2f}), so the false-alarm rate partly "
+            "measures that difference. Use split='stratified'."
+        )
     if m < 10 * p:
         notes.append(
             f"{tag}Phase I has {m} cycles for {p} features (under 10 per feature), so "
@@ -205,6 +213,8 @@ def run_hydraulic_case_study(
     detectors: Mapping[str, Any] | None = None,
     phase1_fraction: float = 0.6,
     explain: bool = True,
+    split: str = "stratified",
+    seed: int = 0,
 ) -> CaseStudyResult:
     """Run the case study on ``load_hydraulic`` output (or a stand-in of the same shape).
 
@@ -222,7 +232,9 @@ def run_hydraulic_case_study(
     dets = dict(detectors) if detectors is not None else default_detectors(alpha)
     if design in ("auto", "all_optimal"):
         try:
-            scen = hydraulic_scenarios(features, conditions, phase1_fraction=phase1_fraction)
+            scen = hydraulic_scenarios(
+                features, conditions, phase1_fraction=phase1_fraction, split=split, seed=seed
+            )
         except ValueError as exc:
             if design == "all_optimal":
                 raise
@@ -245,7 +257,9 @@ def run_hydraulic_case_study(
 
     all_rates, all_counts, all_expl, dropped = [], [], [], {}
     for comp in HYDRAULIC_OPTIMAL:
-        scen = component_scenarios(features, conditions, comp, phase1_fraction=phase1_fraction)
+        scen = component_scenarios(
+            features, conditions, comp, phase1_fraction=phase1_fraction, split=split, seed=seed
+        )
         dropped = scen.dropped
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", UserWarning)
